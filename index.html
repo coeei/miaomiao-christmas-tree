@@ -9,7 +9,7 @@ nav{position:absolute;right:max(3.3vw,env(safe-area-inset-right));top:max(3.8vh,
 /* 粉色版 · 基于 shrimp19.github.io/snowletter 源码改色，祝福语为淼淼定制 */
 </style>
 <main><canvas id="scene" role="img" aria-label="A silver fir in blue twilight. Gold and blue baubles, spiralling ribbons of light, a gold star, and wrapped gifts in the snow."></canvas>
-<nav aria-label="Animation and download"><button id="replay">↻ Replay</button><button id="snow" aria-pressed="false" aria-label="Heavier snowfall">Snow +</button></nav>
+<nav aria-label="Animation and download"><button id="replay">↻ Replay</button><button id="snow" aria-pressed="false" aria-label="Heavier snowfall">Snow +</button><button id="music" aria-pressed="false">♪ 音乐</button></nav>
 <div class="greeting"><h1>Merry Christmas</h1><p>淼淼圣诞节快乐 · 2026</p></div></main>
 <script>
 'use strict';
@@ -223,4 +223,44 @@ function redraw(){cancelAnimationFrame(raf);setup();setCode();draw(performance.n
 document.querySelector('#replay').onclick=()=>{manual=true;start=performance.now();cancelAnimationFrame(raf);draw(start)};
 document.querySelector('#snow').onclick=e=>{many=!many;e.currentTarget.setAttribute('aria-pressed',String(many));cancelAnimationFrame(raf);draw(performance.now())};
 new ResizeObserver(redraw).observe(canvas);motion.addEventListener('change',()=>{manual=false;redraw()});document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(raf);if(!document.hidden)draw(performance.now())});redraw();setInterval(function(){if(!document.hidden)draw(performance.now())},33);
-</script></html>
+</script>
+<script>
+(function(){
+var btn=document.getElementById('music'),ac=null,timer=null,playing=false,step=0;
+// Jingle Bells (public domain), music-box style. [note, beats]
+var N={C5:523.25,D5:587.33,E5:659.25,F5:698.46,G5:783.99,A5:880,B5:987.77,C6:1046.5,G4:392,A4:440,B4:493.88};
+var song=[['E5',1],['E5',1],['E5',2],['E5',1],['E5',1],['E5',2],['E5',1],['G5',1],['C5',1.5],['D5',.5],['E5',4],
+['F5',1],['F5',1],['F5',1.5],['F5',.5],['F5',1],['E5',1],['E5',.5],['E5',.5],['E5',1],['D5',1],['D5',1],['E5',1],['D5',2],['G5',2],
+['E5',1],['E5',1],['E5',2],['E5',1],['E5',1],['E5',2],['E5',1],['G5',1],['C5',1.5],['D5',.5],['E5',4],
+['F5',1],['F5',1],['F5',1.5],['F5',.5],['F5',1],['E5',1],['E5',.5],['E5',.5],['G5',1],['G5',1],['F5',1],['D5',1],['C5',4],['C5',2],['G4',2]];
+var beat=0.42;
+function tone(freq,dur,when,vol,type){
+  var o=ac.createOscillator(),g=ac.createGain();
+  o.type=type||'sine';o.frequency.value=freq;
+  g.gain.setValueAtTime(0,when);
+  g.gain.linearRampToValueAtTime(vol,when+0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001,when+Math.max(dur,0.55));
+  o.connect(g);g.connect(ac.destination);o.start(when);o.stop(when+Math.max(dur,0.55)+0.05);
+}
+function schedule(){
+  if(!playing)return;
+  var item=song[step%song.length];step++;
+  var t=ac.currentTime+0.05,dur=item[1]*beat;
+  tone(N[item[0]],dur,t,0.16,'triangle');
+  tone(N[item[0]]*2,dur,t,0.045,'sine');
+  if(step%2===1)tone(N[item[0]]/2,dur,t,0.05,'sine');
+  timer=setTimeout(schedule,dur*1000);
+}
+function start(){
+  if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();
+  if(ac.state==='suspended')ac.resume();
+  playing=true;btn.textContent='♪ 播放中';btn.setAttribute('aria-pressed','true');schedule();
+}
+function stop(){
+  playing=false;clearTimeout(timer);btn.textContent='♪ 音乐';btn.setAttribute('aria-pressed','false');
+}
+btn.addEventListener('click',function(e){e.stopPropagation();playing?stop():start();});
+document.addEventListener('pointerdown',function once(){if(!playing)start();document.removeEventListener('pointerdown',once);});
+})();
+</script>
+</html>
